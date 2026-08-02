@@ -1,0 +1,30 @@
+# Ruff — CloudPilot AI backend
+target-version = "py312"
+line-length = 100
+src = ["app", "tests", "alembic"]
+
+[lint]
+select = [
+  "E",   # pycodestyle errors
+  "F",   # pyflakes
+  "I",   # isort
+  "B",   # flake8-bugbear
+  "UP",  # pyupgrade
+  "W",   # pycodestyle warnings
+]
+ignore = [
+  "E501",  # line length handled by formatter / pragmatic for ML strings
+  "B008",  # FastAPI Depends() in defaults is intentional
+  "UP038", # isinstance(x, Y | Z) — keep tuple form for clarity
+  "UP046", # keep typing.Generic[T] for broader tooling compatibility
+]
+
+[lint.per-file-ignores]
+"alembic/**" = ["E501"]
+"tests/**" = ["B"]
+
+[format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"

@@ -1,0 +1,50 @@
+# Git / IDE
+.git
+.gitignore
+.cursor
+.idea
+.vscode
+**/.DS_Store
+
+# Env / secrets (compose injects via env_file)
+.env
+.env.*
+!**/.env.example
+!**/.env.production.example
+backend/.env
+frontend/.env
+
+# Python
+**/__pycache__
+**/*.py[cod]
+**/.venv
+**/venv
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.coverage
+**/htmlcov
+**/coverage.xml
+backend/coverage.xml
+backend/generated_reports/**
+!backend/generated_reports/.gitkeep
+backend/saved_models/**/*.joblib
+backend/saved_models/**/metrics.json
+backend/saved_models/**/metadata.json
+
+# Node
+**/node_modules
+frontend/dist
+frontend/coverage
+frontend/playwright-report
+frontend/test-results
+
+# Docs / CI noise (keep docker context lean)
+docs
+.github
+**/*.md
+!README.md
+
+# Agent / local
+agent-transcripts
+terminals

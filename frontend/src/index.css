@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
+
+  --color-surface: #f4f7fb;
+  --color-surface-elevated: #ffffff;
+  --color-ink: #0f172a;
+  --color-ink-muted: #64748b;
+  --color-border: #e2e8f0;
+  --color-accent: #621aff;
+  --color-accent-soft: #ede5ff;
+  --color-danger: #be123c;
+  --color-warning: #b45309;
+  --color-success: #047857;
+
+  --color-chart-1: #621aff;
+  --color-chart-2: #0369a1;
+  --color-chart-3: #a16207;
+  --color-chart-4: #be123c;
+  --color-chart-5: #4338ca;
+}
+
+.dark {
+  --color-surface: #0b1220;
+  --color-surface-elevated: #121a2b;
+  --color-ink: #e8eef9;
+  --color-ink-muted: #94a3b8;
+  --color-border: #1e293b;
+  --color-accent: #8b5cff;
+  --color-accent-soft: #2a1a4d;
+  --color-danger: #fb7185;
+  --color-warning: #fbbf24;
+  --color-success: #34d399;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background-color: var(--color-surface);
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+    background:
+      radial-gradient(1200px 600px at 0% -10%, color-mix(in oklab, var(--color-accent) 12%, transparent), transparent 55%),
+      radial-gradient(900px 500px at 100% 0%, color-mix(in oklab, #0369a1 10%, transparent), transparent 50%),
+      var(--color-surface);
+  }
+
+  #root {
+    min-height: 100vh;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+}

@@ -1,0 +1,59 @@
+# OpenTelemetry Collector — receive OTLP, export traces + metrics
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+    timeout: 5s
+    send_batch_size: 512
+  memory_limiter:
+    check_interval: 2s
+    limit_mib: 400
+  resource:
+    attributes:
+      - key: collector
+        value: cloudpilot-otel
+        action: upsert
+
+exporters:
+  # Debug/logging exporter for local visibility
+  debug:
+    verbosity: basic
+
+  # Prometheus scrape endpoint on the collector (optional secondary metrics)
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    namespace: otelcol
+    resource_to_telemetry_conversion:
+      enabled: true
+
+  # OTLP forward (can point at Grafana Tempo / Jaeger later)
+  otlp/jaeger:
+    endpoint: jaeger:4317
+    tls:
+      insecure: true
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch, resource]
+      exporters: [debug, otlp/jaeger]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [debug, prometheus]
+  telemetry:
+    metrics:
+      address: 0.0.0.0:8888

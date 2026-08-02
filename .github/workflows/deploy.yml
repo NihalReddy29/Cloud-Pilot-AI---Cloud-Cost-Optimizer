@@ -1,0 +1,162 @@
+# CloudPilot AI — Deploy (staging / production)
+
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: ["Docker"]
+    types: [completed]
+    branches: [main]
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        required: true
+        type: choice
+        options: [staging, production]
+        default: staging
+      image_tag:
+        description: Image tag to deploy (sha-xxxxxxx, latest, or semver)
+        required: true
+        default: latest
+
+concurrency:
+  group: deploy-${{ github.event.inputs.environment || 'production' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  prepare:
+    name: Resolve deploy target
+    runs-on: ubuntu-latest
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    outputs:
+      environment: ${{ steps.target.outputs.environment }}
+      image_tag: ${{ steps.target.outputs.image_tag }}
+      owner: ${{ steps.target.outputs.owner }}
+    steps:
+      - name: Compute target
+        id: target
+        run: |
+          OWNER=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')
+          echo "owner=${OWNER}" >> "$GITHUB_OUTPUT"
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "environment=${{ github.event.inputs.environment }}" >> "$GITHUB_OUTPUT"
+            echo "image_tag=${{ github.event.inputs.image_tag }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            TAG="${GITHUB_REF_NAME#v}"
+            echo "environment=production" >> "$GITHUB_OUTPUT"
+            echo "image_tag=${TAG}" >> "$GITHUB_OUTPUT"
+          else
+            SHA="${{ github.event.workflow_run.head_sha }}"
+            SHORT="${SHA:0:7}"
+            echo "environment=staging" >> "$GITHUB_OUTPUT"
+            echo "image_tag=sha-${SHORT}" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    name: Deploy
+    needs: [prepare]
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ needs.prepare.outputs.environment }}
+      url: ${{ vars.APP_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve image refs
+        id: images
+        run: |
+          OWNER="${{ needs.prepare.outputs.owner }}"
+          TAG="${{ needs.prepare.outputs.image_tag }}"
+          echo "backend=ghcr.io/${OWNER}/cloudpilot-backend:${TAG}" >> "$GITHUB_OUTPUT"
+          echo "frontend=ghcr.io/${OWNER}/cloudpilot-frontend:${TAG}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Check deploy configuration
+        id: cfg
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          if [ -n "$DEPLOY_HOST" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::DEPLOY_HOST secret not set — writing deploy manifest artifact only."
+          fi
+
+      - name: Write deploy manifest
+        run: |
+          mkdir -p deploy
+          cat > deploy/manifest.json <<EOF
+          {
+            "environment": "${{ needs.prepare.outputs.environment }}",
+            "image_tag": "${{ steps.images.outputs.tag }}",
+            "backend_image": "${{ steps.images.outputs.backend }}",
+            "frontend_image": "${{ steps.images.outputs.frontend }}",
+            "repository": "${{ github.repository }}",
+            "sha": "${{ github.sha }}",
+            "triggered_by": "${{ github.event_name }}"
+          }
+          EOF
+          cat deploy/manifest.json
+
+      - name: Upload deploy manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-manifest-${{ needs.prepare.outputs.environment }}
+          path: deploy/manifest.json
+          retention-days: 90
+
+      - name: Deploy over SSH
+        if: steps.cfg.outputs.configured == 'true'
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+          FALLBACK_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BACKEND_IMAGE: ${{ steps.images.outputs.backend }}
+          FRONTEND_IMAGE: ${{ steps.images.outputs.frontend }}
+          IMAGE_TAG: ${{ steps.images.outputs.tag }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          envs: GHCR_TOKEN,FALLBACK_TOKEN,BACKEND_IMAGE,FRONTEND_IMAGE,IMAGE_TAG,DEPLOY_PATH
+          script: |
+            set -euo pipefail
+            cd "$DEPLOY_PATH"
+            TOKEN="${GHCR_TOKEN:-$FALLBACK_TOKEN}"
+            echo "$TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+            if [ -f docker-compose.prod.yml ]; then
+              docker compose -f docker-compose.prod.yml --env-file .env.production pull || true
+              docker compose -f docker-compose.prod.yml --env-file .env.production up -d --remove-orphans
+            elif [ -x ./scripts/deploy.sh ]; then
+              ./scripts/deploy.sh "$IMAGE_TAG"
+            else
+              echo "No docker-compose.prod.yml or scripts/deploy.sh found in DEPLOY_PATH"
+              exit 1
+            fi
+
+      - name: Summary
+        run: |
+          {
+            echo "## Deploy"
+            echo ""
+            echo "| Field | Value |"
+            echo "|-------|-------|"
+            echo "| Environment | \`${{ needs.prepare.outputs.environment }}\` |"
+            echo "| Tag | \`${{ steps.images.outputs.tag }}\` |"
+            echo "| Backend | \`${{ steps.images.outputs.backend }}\` |"
+            echo "| Frontend | \`${{ steps.images.outputs.frontend }}\` |"
+            echo "| Remote deploy | \`${{ steps.cfg.outputs.configured }}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
