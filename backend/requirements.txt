@@ -56,4 +56,4 @@ opentelemetry-instrumentation-asgi==0.55b1
 pytest==9.1.1
 pytest-asyncio==1.4.0
 pytest-cov==6.2.1
-moto[ec2,s3,rds,iam,cloudwatch]==5.1.5
+moto[ec2,s3,rds,iam,cloudwatch]==5.2.2
