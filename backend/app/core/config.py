@@ -42,6 +42,10 @@ class Settings(BaseSettings):
         default_factory=lambda: [
             "http://localhost:5173",
             "http://127.0.0.1:5173",
+            "http://localhost:5174",
+            "http://127.0.0.1:5174",
+            "http://localhost:5175",
+            "http://127.0.0.1:5175",
             "http://localhost:3000",
             "http://localhost:8080",
         ]
@@ -82,7 +86,9 @@ class Settings(BaseSettings):
     SECURITY_HEADERS_ENABLED: bool = True
     SECURITY_HSTS_ENABLED: bool = False  # enable behind HTTPS / production
     SECURITY_HSTS_MAX_AGE: int = 31536000
-    SECURITY_CSP: str = "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    SECURITY_CSP: str = (
+        "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    )
 
     # HTTP compression
     GZIP_ENABLED: bool = True

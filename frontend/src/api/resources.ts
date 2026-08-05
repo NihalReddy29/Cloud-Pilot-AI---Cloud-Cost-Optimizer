@@ -13,6 +13,25 @@ export type ResourceListParams = {
   q?: string
 }
 
+export type S3Bucket = {
+  name: string
+  region: string
+  creation_date: string | null
+  object_count: number
+  total_size_bytes: number
+  total_size_human: string
+  tags: Record<string, string>
+  status: string
+}
+
+export type S3BucketsResponse = {
+  success: boolean
+  error?: string
+  total_buckets: number
+  region_scanned?: string
+  buckets: S3Bucket[]
+}
+
 export async function listResources(params: ResourceListParams = {}): Promise<Page<CloudResource>> {
   const { data } = await api.get<Page<CloudResource>>('/resources', {
     params: {
@@ -60,3 +79,10 @@ export async function listResourcesForCharts(): Promise<Page<CloudResource>> {
     sort_order: 'desc',
   })
 }
+
+/** Live AWS scan — returns all S3 buckets including empty ones. */
+export async function fetchS3Buckets(): Promise<S3BucketsResponse> {
+  const { data } = await api.get<S3BucketsResponse>('/aws/s3-buckets')
+  return data
+}
+

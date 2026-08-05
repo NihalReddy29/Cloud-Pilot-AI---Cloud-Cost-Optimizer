@@ -33,6 +33,7 @@ class S3Service:
             if not name:
                 continue
             region = self._bucket_region(name)
+            object_count, total_size = self._get_bucket_metrics(name)
             buckets.append(
                 {
                     "resource_id": name,
@@ -45,15 +46,29 @@ class S3Service:
                         "creation_date": bucket.get("CreationDate").isoformat()
                         if bucket.get("CreationDate")
                         else None,
+                        "object_count": object_count,
+                        "total_size_bytes": total_size,
                     },
                 }
             )
         return buckets
 
+    def _get_bucket_metrics(self, name: str) -> tuple[int, int]:
+        count = 0
+        size = 0
+        try:
+            paginator = self._client.get_paginator("list_objects_v2")
+            for page in paginator.paginate(Bucket=name):
+                for obj in page.get("Contents", []):
+                    count += 1
+                    size += obj.get("Size", 0)
+        except (ClientError, BotoCoreError):
+            return 0, 0
+        return count, size
+
     def _bucket_region(self, name: str) -> str | None:
         try:
             response = self._client.get_bucket_location(Bucket=name)
-            # AWS returns None for us-east-1
             location = response.get("LocationConstraint")
             return location or "us-east-1"
         except (ClientError, BotoCoreError):
@@ -71,3 +86,16 @@ class S3Service:
             return {}
         except BotoCoreError:
             return {}
+
+
+def _human_size(size_bytes: int) -> str:
+    """Convert bytes to a human-readable string (e.g. '1.23 MB')."""
+    if size_bytes == 0:
+        return "0 B"
+    units = ("B", "KB", "MB", "GB", "TB", "PB")
+    value = float(size_bytes)
+    for unit in units[:-1]:
+        if value < 1024:
+            return f"{value:.0f} {unit}" if unit == "B" else f"{value:.2f} {unit}"
+        value /= 1024
+    return f"{value:.2f} PB"

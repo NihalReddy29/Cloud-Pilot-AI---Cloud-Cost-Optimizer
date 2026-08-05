@@ -95,10 +95,13 @@ def resolve_aws_credentials() -> AWSCredentialBundle:
 
     if settings.AWS_ACCESS_KEY_ID and settings.AWS_SECRET_ACCESS_KEY:
         logger.info("Using AWS credentials from environment variables")
+        access_key = settings.AWS_ACCESS_KEY_ID.strip().strip("'\"")
+        secret_key = settings.AWS_SECRET_ACCESS_KEY.strip().strip("'\"")
+        session_token = settings.AWS_SESSION_TOKEN.strip().strip("'\"") if settings.AWS_SESSION_TOKEN else None
         return AWSCredentialBundle(
-            access_key_id=settings.AWS_ACCESS_KEY_ID,
-            secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
-            session_token=settings.AWS_SESSION_TOKEN,
+            access_key_id=access_key,
+            secret_access_key=secret_key,
+            session_token=session_token,
             source="environment",
         )
 

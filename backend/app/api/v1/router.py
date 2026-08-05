@@ -9,6 +9,7 @@ from fastapi import APIRouter
 from app.api.v1 import (
     anomaly,
     auth,
+    aws_s3,
     cache,
     dashboard,
     explain,
@@ -26,6 +27,7 @@ api_v1_router.include_router(health.router, prefix="/health", tags=["Health"])
 api_v1_router.include_router(auth.router, prefix="/auth", tags=["Authentication"])
 api_v1_router.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])
 api_v1_router.include_router(resources.router, prefix="/resources", tags=["Resources"])
+api_v1_router.include_router(aws_s3.router, prefix="/aws/s3-buckets", tags=["AWS S3"])
 api_v1_router.include_router(forecast.router, prefix="/forecast", tags=["Forecasting"])
 api_v1_router.include_router(anomaly.router, prefix="/anomalies", tags=["Anomaly Detection"])
 api_v1_router.include_router(

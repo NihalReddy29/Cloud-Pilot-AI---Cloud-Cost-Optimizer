@@ -5,11 +5,11 @@ import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { AppShell } from './components/layout/AppShell'
 import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
-import { PlaceholderPage } from './pages/PlaceholderPage'
 import { ResourceDetailPage } from './pages/ResourceDetailPage'
 import { ResourcesPage } from './pages/ResourcesPage'
 import { ForecastPage } from './pages/ForecastPage'
 import { RecommendationsPage } from './pages/RecommendationsPage'
+import { AnomaliesPage } from './pages/AnomaliesPage'
 import { ReportsPage } from './pages/ReportsPage'
 import { useAuthStore } from './stores/authStore'
 import { useThemeStore } from './stores/themeStore'
@@ -43,12 +43,7 @@ function Bootstrap() {
           <Route path="resources/:resourceId" element={<ResourceDetailPage />} />
           <Route path="forecast" element={<ForecastPage />} />
           <Route path="recommendations" element={<RecommendationsPage />} />
-          <Route
-            path="anomalies"
-            element={
-              <PlaceholderPage title="Anomalies" description="Spend anomaly investigation" />
-            }
-          />
+          <Route path="anomalies" element={<AnomaliesPage />} />
           <Route path="reports" element={<ReportsPage />} />
         </Route>
       </Route>

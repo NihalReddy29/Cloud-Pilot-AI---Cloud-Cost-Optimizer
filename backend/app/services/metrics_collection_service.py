@@ -117,7 +117,10 @@ class MetricsCollectionService:
                         "status": ResourceStatus.RUNNING,
                         "monthly_cost_estimate": Decimal("340.0000"),
                         "tags": {"Environment": "production", "Engine": "postgres"},
-                        "extra_metadata": {"instance_class": "db.m5.large", "allocated_storage": 100},
+                        "extra_metadata": {
+                            "instance_class": "db.m5.large",
+                            "allocated_storage": 100,
+                        },
                     },
                     {
                         "resource_id": "company-data-backups-bucket",

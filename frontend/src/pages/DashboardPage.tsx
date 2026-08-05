@@ -12,6 +12,7 @@ import { ForecastChart } from '../components/dashboard/ForecastChart'
 import { KpiCards } from '../components/dashboard/KpiCards'
 import { RecommendationsTable } from '../components/dashboard/RecommendationsTable'
 import { ResourcesTable } from '../components/dashboard/ResourcesTable'
+import { S3BucketsPanel } from '../components/dashboard/S3BucketsPanel'
 import { Button } from '../components/ui/Button'
 import { ErrorState } from '../components/ui/ErrorState'
 import { ChartSkeleton, KpiSkeleton, TableSkeleton } from '../components/ui/Skeleton'
@@ -176,6 +177,9 @@ export function DashboardPage() {
           ) : (
             <ResourcesTable rows={resourcesQ.data?.items ?? []} />
           )}
+
+          {/* ── Live S3 Bucket Panel ── */}
+          <S3BucketsPanel />
         </>
       )}
     </div>
