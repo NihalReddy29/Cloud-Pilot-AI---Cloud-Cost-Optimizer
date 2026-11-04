@@ -40,7 +40,7 @@ jobs:
             file: docker/frontend.Dockerfile
             target: production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Image name
         id: image
